@@ -1,0 +1,52 @@
+flowchart LR
+    U[Usuario Final]
+    G[Google Gemini API]
+    F[Google File Search Store]
+
+    subgraph S[Assistente RAG com Gemini - app_streamlit.py]
+        UC1([Configurar API Key])
+        UC2([Configurar Store])
+        UC2A([Criar novo store])
+        UC2B([Usar store existente])
+        UC3([Enviar documentos])
+        UC4([Indexar arquivos no Store])
+        UC4A([Upload de arquivo temporario])
+        UC4B([Aguardar fim da indexacao])
+        UC5([Fazer pergunta no chat])
+        UC5A([Validar API Key e Store])
+        UC6([Gerar resposta RAG com base nos documentos])
+        UC6A([Consultar File Search])
+        UC6B([Consumir Gemini generate_content])
+        UC7([Visualizar evidencias grounding])
+        UC8([Visualizar metricas da sessao])
+        UC9([Limpar conversa])
+        UC10([Registrar historico da conversa])
+    end
+
+    U --> UC1
+    U --> UC2
+    U --> UC3
+    U --> UC4
+    U --> UC5
+    U --> UC7
+    U --> UC8
+    U --> UC9
+
+    UC2 -. include .-> UC2A
+    UC2 -. include .-> UC2B
+
+    UC4 -. include .-> UC4A
+    UC4 -. include .-> UC4B
+
+    UC5 -. include .-> UC5A
+    UC5 -. include .-> UC6
+    UC5 -. include .-> UC10
+
+    UC6 -. include .-> UC6A
+    UC6 -. include .-> UC6B
+    UC7 -. extend .-> UC6
+
+    G --> UC6B
+    F --> UC2A
+    F --> UC4A
+    F --> UC6A

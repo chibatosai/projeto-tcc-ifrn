@@ -1,0 +1,48 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python cache and artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.pdf
+
+# Virtual environments
+venv/
+ven/
+.venv/
+ENV/
+env/
+
+# Build and packaging
+build/
+dist/
+pip-wheel-metadata/
+
+# IDE and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Streamlit local secrets/config
+.streamlit/secrets.toml
+
+# Jupyter
+.ipynb_checkpoints/

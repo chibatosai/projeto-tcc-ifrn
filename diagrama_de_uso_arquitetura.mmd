@@ -1,0 +1,39 @@
+flowchart TD
+    U[Usuario]
+    UI[App Streamlit app_streamlit.py]
+    SS[Session State st.session_state]
+    CF[get_api_key + get_client]
+    GS[Google File Search Store]
+    GM[Google Gemini Models API]
+    TMP[Arquivos Temporarios tempfile]
+
+    U -->|1 Configura API Key modelo store| UI
+    UI --> CF
+    CF --> UI
+
+    U -->|2 Salvar store| UI
+    UI -->|Criar novo store| GS
+    UI -->|Ou usar store existente| SS
+    UI --> SS
+
+    U -->|3 Enviar arquivos| UI
+    UI -->|upload_file_to_store| TMP
+    TMP -->|upload_to_file_search_store| GS
+    UI -->|wait_for_operation| GS
+    UI -->|Atualiza indexed_files| SS
+
+    U -->|4 Fazer pergunta no chat| UI
+    UI -->|Valida API Key e Store| SS
+    UI -->|ask_rag generate_content + file_search| GM
+    GM -->|Consulta base indexada| GS
+    GM -->|Retorna resposta + grounding| UI
+    UI -->|Salva mensagens e evidencias| SS
+    UI -->|Exibe resposta e evidencias| U
+
+    U -->|5 Limpar conversa| UI
+    UI -->|Reset messages e last_grounding| SS
+
+    SS --> M1[Mensagem: API Key obrigatoria]
+    SS --> M2[Mensagem: Store obrigatorio]
+    UI -.validacoes.-> M1
+    UI -.validacoes.-> M2

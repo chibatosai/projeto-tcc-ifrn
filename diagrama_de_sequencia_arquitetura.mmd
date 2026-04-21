@@ -1,0 +1,64 @@
+sequenceDiagram
+    actor U as Usuario
+    participant UI as Streamlit UI
+    participant SS as Session State
+    participant CF as get_client (Factory)
+    participant FS as Google File Search Store
+    participant TMP as Temp File System
+    participant GM as Google Gemini Models API
+
+    U->>UI: Informa API Key/modelo/store
+    UI->>CF: get_client(api_key)
+    CF-->>UI: genai.Client
+
+    U->>UI: Clica em Salvar store
+    alt Criar novo store
+        UI->>FS: create(display_name)
+        FS-->>UI: store_name
+        UI->>SS: salvar store_name
+    else Usar store existente
+        UI->>SS: salvar store_name informado
+    end
+
+    U->>UI: Envia arquivos e clica Indexar
+    alt API Key ausente
+        UI-->>U: Erro "Informe a Google API Key"
+    else Store nao configurado
+        UI-->>U: Erro "Configure um File Search Store"
+    else Sem arquivos
+        UI-->>U: Aviso "Selecione ao menos um arquivo"
+    else Indexacao valida
+        loop Para cada arquivo
+            UI->>TMP: gravar arquivo temporario
+            UI->>FS: upload_to_file_search_store(tmp_path, store_name)
+            loop Ate operacao.done
+                UI->>FS: operations.get(operation)
+                FS-->>UI: status operacao
+            end
+            UI->>TMP: remover temporario
+            UI->>SS: append indexed_files
+        end
+        UI-->>U: Sucesso indexacao
+    end
+
+    U->>UI: Envia pergunta no chat
+    UI->>SS: append mensagem do usuario
+
+    alt API Key ausente
+        UI-->>U: Resposta de bloqueio por API Key
+    else Store nao configurado
+        UI-->>U: Resposta de bloqueio por Store
+    else Consulta RAG
+        UI->>GM: generate_content(system_prompt, user_question, tool=file_search)
+        GM->>FS: buscar contexto no store
+        FS-->>GM: trechos relevantes
+        GM-->>UI: resposta + grounding_metadata
+        UI->>SS: salvar last_grounding
+        UI->>SS: append mensagem do assistente
+        UI-->>U: Exibe resposta e evidencias
+    end
+
+    U->>UI: Clica em Limpar conversa
+    UI->>SS: messages = []
+    UI->>SS: last_grounding = None
+    UI-->>U: Tela reiniciada (rerun)

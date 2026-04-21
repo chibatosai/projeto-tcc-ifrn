@@ -1,0 +1,89 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor':'#1f77d4', 'primaryTextColor':'#fff', 'primaryBorderColor':'#0d47a1', 'lineColor':'#5a6b74', 'secondBkg':'#006064', 'tertiaryTextColor':'#fff'}}}%%
+
+graph TB
+    subgraph UI["🎨 CAMADA DE APRESENTAÇÃO"]
+        UIStreamlit["<b>UIStreamlitApp</b><br/>━━━━━━━━━━━━━━━━<br/>- config: PageConfig<br/>- session_state: Dict<br/>- page_title: str<br/><br/>+ render_ui(): None<br/>+ handle_upload(): None<br/>+ handle_query(): None<br/>+ display_response(): None<br/>+ display_metadata(): None"]
+    end
+
+    subgraph BL["⚙️ CAMADA DE LÓGICA DE NEGÓCIO"]
+        RAGOrch["<b>RAGOrchestrator</b><br/>━━━━━━━━━━━━━━━━<br/>- file_indexer: FileIndexer<br/>- query_processor: QueryProcessor<br/>- genai_client: GoogleGenaiClient<br/>- credential_mgr: CredentialManager<br/><br/>+ process_upload(file): str<br/>+ process_query(q, prompt): Tuple<br/>+ initialize(): bool<br/>+ cleanup(): None"]
+        
+        FI["<b>FileIndexer</b><br/>━━━━━━━━━━━━━━━━<br/>- client: GoogleGenaiClient<br/>- temp_manager: TempFileManager<br/><br/>+ create_store(name): str<br/>+ upload_file(file, store): None<br/>+ wait_for_operation(op): dict<br/>+ validate_file_fmt(): bool"]
+        
+        QP["<b>QueryProcessor</b><br/>━━━━━━━━━━━━━━━━<br/>- client: GoogleGenaiClient<br/>- model_name: str<br/>- system_prompt: str<br/><br/>+ ask_rag(store, query): Tuple<br/>+ build_content_parts(): List<br/>+ parse_response(resp): dict<br/>+ extract_citations(): List"]
+        
+        CM["<b>CredentialManager</b><br/>━━━━━━━━━━━━━━━━<br/>- api_key: str<br/>- source: str<br/><br/>+ get_api_key(): str<br/>+ load_from_env(): str<br/>+ load_from_secrets(): str<br/>+ validate_key(): bool"]
+    end
+
+    subgraph EXT["🌐 CAMADA DE INTEGRAÇÃO EXTERNA"]
+        GGC["<b>GoogleGenaiClient</b><br/>━━━━━━━━━━━━━━━━<br/>- api_key: str<br/>- client: genai.Client<br/>- timeout: int<br/>- retry_attempts: int<br/><br/>+ initialize(): bool<br/>+ generate_content(): Response<br/>+ upload_to_store(): Operation<br/>+ get_store(): FileSearchStore<br/>+ get_operation(): Operation"]
+        
+        GM["<b>GeminiModel</b><br/>━━━━━━━━━━━━━━━━<br/>- model_id: str<br/>  = 'gemini-2.5-flash'<br/>- capabilities: List<br/><br/>+ process_rag_query(): str<br/>+ understand_context(): dict<br/>+ generate_response(): str<br/>+ provide_grounding(): dict"]
+        
+        FSS["<b>FileSearchStore</b><br/>━━━━━━━━━━━━━━━━<br/>- store_name: str<br/>- display_name: str<br/>- indexed_docs: List<br/>- created_at: datetime<br/>- chunk_size: int<br/>- embedding_model: str<br/><br/>+ index_document(): None<br/>+ semantic_search(): List<br/>+ retrieve_context(): str<br/>+ get_metadata(): dict"]
+    end
+
+    subgraph DATA["💾 CAMADA DE PERSISTÊNCIA"]
+        ENV["<b>EnvironmentManager</b><br/>━━━━━━━━━━━━━━━━<br/>- file_path: str = '.env'<br/>- vars: Dict<br/><br/>+ load_vars(): dict<br/>+ get_var(key): str<br/>+ set_var(k, v): None"]
+        
+        SEC["<b>SecretManager</b><br/>━━━━━━━━━━━━━━━━<br/>- source: 'streamlit'<br/>- secrets: Dict<br/><br/>+ load_secrets(): dict<br/>+ get_secret(key): str<br/>+ is_available(): bool"]
+        
+        TEMP["<b>TempFileManager</b><br/>━━━━━━━━━━━━━━━━<br/>- temp_dir: str<br/>- files_created: List<br/><br/>+ create_temp_file(): str<br/>+ cleanup_temp_files(): None<br/>+ save_uploaded(): str"]
+    end
+
+    subgraph MODELS["📚 MODELOS DE DADOS"]
+        RESP["<b>ContentResponse</b><br/>━━━━━━━━━━━━━━━━<br/>- text: str<br/>- grounding_metadata: dict<br/>- citations: List<br/>- confidence: float"]
+        
+        OP["<b>Operation</b><br/>━━━━━━━━━━━━━━━━<br/>- id: str<br/>- name: str<br/>- done: bool<br/>- result: Any<br/>- error: Optional[str]"]
+    end
+
+    %% Conexões da UIStreamlitApp
+    UIStreamlit -->|"delega para"| RAGOrch
+    
+    %% Conexões do RAGOrchestrator com componentes
+    RAGOrch -->|"usa"| FI
+    RAGOrch -->|"usa"| QP
+    RAGOrch -->|"usa"| CM
+    RAGOrch -->|"compõe com"| GGC
+    
+    %% Conexões de FileIndexer
+    FI -->|"chama métodos de"| GGC
+    FI -->|"cria/gerencia"| FSS
+    FI -->|"usa"| TEMP
+    
+    %% Conexões de QueryProcessor
+    QP -->|"chama"| GGC
+    QP -->|"interage com"| GM
+    QP -->|"recupera contexto de"| FSS
+    QP -->|"produz"| RESP
+    
+    %% Conexões de CredentialManager
+    CM -->|"carrega de"| ENV
+    CM -->|"carrega de"| SEC
+    
+    %% Conexões do GoogleGenaiClient
+    GGC -->|"utiliza"| GM
+    GGC -->|"gerencia"| FSS
+    GGC -->|"cria/monitora"| OP
+    
+    %% Conexões do Gemini Model
+    GM -->|"consulta"| FSS
+    GM -->|"produz"| RESP
+    
+    %% Conexões de armazenamento
+    TEMP -->|"gerencia"| TEMP
+    
+    %% Estilos
+    classDef uiLayer fill:#1f77d4,stroke:#0d47a1,color:#fff,stroke-width:2px
+    classDef blLayer fill:#ff7f0e,stroke:#d62728,color:#fff,stroke-width:2px
+    classDef extLayer fill:#2ca02c,stroke:#1f77d4,color:#fff,stroke-width:2px
+    classDef dataLayer fill:#9467bd,stroke:#8b4789,color:#fff,stroke-width:2px
+    classDef modelLayer fill:#d62728,stroke:#8b0000,color:#fff,stroke-width:2px
+    classDef subgraphStyle fill:#f0f0f0,stroke:#333,color:#000,stroke-width:2px
+    
+    class UIStreamlit uiLayer
+    class RAGOrch,FI,QP,CM blLayer
+    class GGC,GM,FSS extLayer
+    class ENV,SEC,TEMP dataLayer
+    class RESP,OP modelLayer
+    class UI,BL,EXT,DATA,MODELS subgraphStyle
